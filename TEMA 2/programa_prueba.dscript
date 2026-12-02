@@ -1,0 +1,31 @@
+/* 
+   Archivo: prueba_despegue.dscript
+   Propósito: Verificación básica de telemetría, despegue estacionario y cierre
+*/
+
+mision verificacion_inicial
+    // Definición de parámetros operativos de la misión
+    altitud_prueba = 12.0;
+    bateria_minima = 30.0;
+    despeje_minimo = 4.0;
+
+    registrar_evento("Iniciando chequeo pre-vuelo en estacion HMI");
+
+    // Verificación de precondiciones físicas antes de energizar motores
+    si lecturas_validas() && leer_bateria() >= bateria_minima && distancia_obstaculo() > despeje_minimo entonces
+        armar_motores();
+        despegar(altitud_prueba);
+
+        si leer_altitud() >= 11.5 entonces
+            registrar_evento("Altitud estacionaria alcanzada con exito");
+        sino
+            registrar_evento("Advertencia: desviacion barometrica detectada");
+        fin_si
+
+        aterrizar_seguro();
+        desarmar_motores();
+        registrar_evento("Mision finalizada: aeronave asegurada en tierra");
+    sino
+        registrar_evento("Despegue abortado: condiciones iniciales inseguras");
+    fin_si
+fin_mision

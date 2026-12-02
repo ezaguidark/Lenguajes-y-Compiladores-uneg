@@ -1,0 +1,80 @@
+(* --- 1. ESTRUCTURA PRINCIPAL DEL PROGRAMA --- *)
+programa           ::= { separador } "mision" ID_USUARIO ":" separador
+                       bloque_sentencias
+                       "fin_mision" { separador }
+
+bloque_sentencias  ::= { sentencia separador }
+
+separador          ::= ( FIN_SENTENCIA | ";" ) { FIN_SENTENCIA | ";" }
+
+(* --- 2. SENTENCIAS Y DECLARACIONES --- *)
+sentencia          ::= declaracion
+                     | asignacion
+                     | invocacion_accion
+                     | condicional
+                     | bucle_mientras
+                     | bucle_repetir
+                     | sentencia_abortar
+
+declaracion        ::= "var" ID_USUARIO "=" expresion
+                     | "const" ID_USUARIO "=" expresion
+                     | "waypoint" ID_USUARIO "=" vector_3d
+
+asignacion         ::= ID_USUARIO "=" expresion
+
+sentencia_abortar  ::= "abortar" "(" LIT_CADENA ")"
+
+(* --- 3. ESTRUCTURAS DE CONTROL DE FLUJO --- *)
+condicional        ::= "si" expresion "entonces" separador
+                           bloque_sentencias
+                       { "sino_si" expresion "entonces" separador
+                           bloque_sentencias }
+                       [ "sino" separador
+                           bloque_sentencias ]
+                       "fin_si"
+
+bucle_mientras     ::= "mientras" expresion "hacer" separador
+                           bloque_sentencias
+                       "fin_mientras"
+
+bucle_repetir      ::= "repetir" separador
+                           bloque_sentencias
+                       "hasta" expresion
+
+(* --- 4. INVOCACIÓN DE PRIMITIVAS --- *)
+invocacion_accion  ::= ( PRIM_VUELO | PRIM_MISION ) "(" [ lista_argumentos ] ")"
+
+invocacion_sensor  ::= ( PRIM_SENSOR | PRIM_MISION ) "(" [ lista_argumentos ] ")"
+
+lista_argumentos   ::= expresion { "," expresion }
+
+(* --- 5. EXPRESIONES Y JERARQUÍA DE PRECEDENCIA --- *)
+expresion          ::= expr_disyuncion
+
+expr_disyuncion    ::= expr_conjuncion { "o" expr_conjuncion }
+
+expr_conjuncion    ::= expr_negacion { "y" expr_negacion }
+
+expr_negacion      ::= [ "no" ] expr_relacional
+
+expr_relacional    ::= expr_aditiva [ op_relacional expr_aditiva ]
+
+op_relacional      ::= "==" | "!=" | "<" | "<=" | ">" | ">="
+
+expr_aditiva       ::= expr_multiplicativa { ( "+" | "-" ) expr_multiplicativa }
+
+expr_multiplicativa::= expr_unaria { ( "*" | "/" ) expr_unaria }
+
+expr_unaria        ::= [ "-" ] factor
+
+factor             ::= LIT_ENTERO
+                     | LIT_DECIMAL
+                     | LIT_UNIDAD
+                     | LIT_CADENA
+                     | LIT_BOOLEANO
+                     | ID_USUARIO
+                     | vector_3d
+                     | invocacion_sensor
+                     | "(" expresion ")"
+
+vector_3d          ::= "[" expresion "," expresion "," expresion "]"

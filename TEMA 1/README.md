@@ -101,3 +101,8 @@ Se genera la secuencia mediante las reglas de aplicacion.
 
 Estas secuencias representan diferentes combinaciones de delimitadores, incluyendo estructuras anidadas y concatenadas.
 
+## Enlace al video de la defensa:
+
+- https://drive.google.com/file/d/1YDPiCXvRP7KyhbhwsfBzKKShizsMPOi9/view?usp=sharing
+
+

@@ -1,0 +1,84 @@
+/*
+   Archivo: entrega_entorno_variable.dscript
+   Lenguaje: DroneScript v1.0
+   Escenario B: Entrega de carga util con plan alternativo en entorno variable
+*/
+
+mision entrega_carga_entorno_variable
+    // Coordenadas del objetivo principal y siguiente punto de control
+    destino_x = 45.0;
+    destino_y = 30.0;
+    altitud_objetivo = 14.0;
+    punto_control_x = 60.0;
+    punto_control_y = 10.0;
+
+    // Coordenadas de zona segura alternativa (punto de espera y aterrizaje)
+    espera_x = 15.0;
+    espera_y = 15.0;
+    altitud_segura = 8.0;
+
+    // Umbrales operativos y control de persistencia
+    bateria_min_despegue = 40.0;
+    margen_energetico_min = 22.0;
+    despeje_minimo = 4.0;
+    intentos_aproximacion = 0;
+    max_intentos = 2;
+    ruta_despejada = falso;
+    abortar_mision = falso;
+
+    registrar_evento("Evaluando condiciones iniciales para mision de entrega");
+
+    // 1. Evaluacion pre-vuelo: energia suficiente, despeje minimo y sensores sanos
+    si leer_bateria() >= bateria_min_despegue && distancia_obstaculo() >= despeje_minimo && lecturas_validas() entonces
+        armar_motores();
+        despegar(altitud_objetivo);
+        registrar_evento("Despegue autorizado. Iniciando aproximacion al objetivo.");
+
+        // 2. Fase de aproximacion con verificacion de estabilidad y persistencia
+        mientras intentos_aproximacion < max_intentos && !ruta_despejada && !abortar_mision hacer
+            si leer_bateria() < margen_energetico_min || !lecturas_validas() entonces
+                registrar_evento("Condicion adversa: perdida de margen energetico o deriva IMU.");
+                abortar_mision = verdadero;
+            sino_si distancia_obstaculo() < despeje_minimo entonces
+                suspender_avance();
+                intentos_aproximacion = intentos_aproximacion + 1;
+                registrar_evento("Bloqueo de ruta detectado. Reintentando maniobra evasiva.");
+                evadir_obstaculo(0.0, -3.0, 2.5);
+            sino
+                ruta_despejada = verdadero;
+            fin_si
+        fin_mientras
+
+        // 3. Ejecucion de entrega o activacion de plan alternativo seguro
+        si ruta_despejada && !abortar_mision entonces
+            mover_a(destino_x, destino_y, altitud_objetivo);
+
+            // Verificacion final sobre la vertical de descarga
+            si lecturas_validas() && distancia_obstaculo() >= 2.0 && leer_bateria() >= margen_energetico_min entonces
+                liberar_carga();
+                registrar_evento("Carga util liberada en punto objetivo.");
+
+                // Continuacion hacia el siguiente punto de control y retorno
+                mover_a(punto_control_x, punto_control_y, altitud_objetivo);
+                registrar_evento("Siguiente punto de control alcanzado. Retornando a base.");
+                activar_retorno_base();
+            sino
+                registrar_evento("Inestabilidad en zona de descarga: abortando liberacion.");
+                mover_a(espera_x, espera_y, altitud_segura);
+                aterrizar_seguro();
+            fin_si
+        sino
+            // Plan alternativo ante condicion adversa persistente
+            registrar_evento("Condicion adversa persistente: desviando a zona segura.");
+            suspender_avance();
+            mover_a(espera_x, espera_y, altitud_segura);
+            aterrizar_seguro();
+        fin_si
+
+        // Cierre mecanico estricto: nunca dejar motores armados tras aterrizar
+        desarmar_motores();
+        registrar_evento("Aeronave asegurada en tierra con motores desarmados.");
+    sino
+        registrar_evento("Mision abortada antes del despegue: condiciones iniciales inseguras.");
+    fin_si
+fin_mision

@@ -1,0 +1,94 @@
+/*
+   Archivo: patrulla_evasion_rtl.dscript
+   Lenguaje: DroneScript v1.0
+   Escenario A: Patrulla iterativa con evasion de obstaculos y RTL por bateria
+*/
+
+mision patrulla_perimetral_sector_norte
+    // Parametros operativos y umbrales de seguridad
+    altitud_patrulla = 15.0;
+    umbral_obstaculo = 3.5;
+    umbral_bateria_critica = 18.0;
+    bateria_min_despegue = 35.0;
+
+    // Variables de estado de la ruta
+    mision_activa = verdadero;
+    retorno_ejecutado = falso;
+    punto_actual = 1;
+    total_puntos = 4;
+    wp_x = 0.0;
+    wp_y = 0.0;
+
+    registrar_evento("Iniciando secuencia de patrulla perimetral");
+
+    // Verificacion de precondiciones fisicas en tierra
+    si lecturas_validas() && leer_bateria() >= bateria_min_despegue && distancia_obstaculo() >= umbral_obstaculo entonces
+        armar_motores();
+        despegar(altitud_patrulla);
+        registrar_evento("Despegue completado. Iniciando bucle de supervision");
+
+        // Bucle iterativo principal mientras la mision permanezca activa
+        mientras mision_activa && punto_actual <= total_puntos hacer
+            // Seleccion secuencial de coordenadas del waypoint activo
+            si punto_actual == 1 entonces
+                wp_x = 25.0;
+                wp_y = 0.0;
+            sino_si punto_actual == 2 entonces
+                wp_x = 25.0;
+                wp_y = 25.0;
+            sino_si punto_actual == 3 entonces
+                wp_x = 0.0;
+                wp_y = 25.0;
+            sino
+                wp_x = 0.0;
+                wp_y = 10.0;
+            fin_si
+
+            // 1. Prioridad maxima: supervision critica de energia LiPo (< 18%)
+            si leer_bateria() < umbral_bateria_critica entonces
+                registrar_evento("ALERTA CRITICA: Bateria inferior al 18%. Abortando ruta.");
+                suspender_avance();
+                activar_retorno_base();
+                retorno_ejecutado = verdadero;
+                mision_activa = falso;
+            sino
+                // 2. Supervision de proximidad y evasion dinamica (< 3.5 m)
+                si distancia_obstaculo() < umbral_obstaculo entonces
+                    suspender_avance();
+                    registrar_evento("Obstaculo detectado (< 3.5m). Ejecutando ascenso y desvio lateral.");
+                    evadir_obstaculo(0.0, 2.5, 3.0);
+
+                    // Reevaluacion del entorno tras la maniobra compensatoria
+                    si distancia_obstaculo() >= umbral_obstaculo && lecturas_validas() entonces
+                        registrar_evento("Entorno despejado tras evasion. Retomando trayectoria.");
+                        mover_a(wp_x, wp_y, altitud_patrulla);
+                        punto_actual = punto_actual + 1;
+                    sino
+                        registrar_evento("Bloqueo persistente o falla sensorial. Activando RTL seguro.");
+                        activar_retorno_base();
+                        retorno_ejecutado = verdadero;
+                        mision_activa = falso;
+                    fin_si
+                sino
+                    // Trayectoria libre: desplazamiento nominal al waypoint
+                    mover_a(wp_x, wp_y, altitud_patrulla);
+                    registrar_evento("Punto de control inspeccionado exitosamente.");
+                    punto_actual = punto_actual + 1;
+                fin_si
+            fin_si
+        fin_mientras
+
+        // Cierre controlado si la patrulla culmino sin aborto previo por RTL
+        si !retorno_ejecutado entonces
+            registrar_evento("Patrulla completada al 100%. Retornando a origen.");
+            mover_a(0.0, 0.0, altitud_patrulla);
+            aterrizar_seguro();
+        fin_si
+
+        // Garantia obligatoria de desarmado de motores en tierra
+        desarmar_motores();
+        registrar_evento("Mision finalizada: motores desarmados en base.");
+    sino
+        registrar_evento("Despegue cancelado: telemetria invalida o energia insuficiente.");
+    fin_si
+fin_mision

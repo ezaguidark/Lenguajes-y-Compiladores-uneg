@@ -1,80 +1,79 @@
 (* --- 1. ESTRUCTURA PRINCIPAL DEL PROGRAMA --- *)
-programa           ::= { separador } "mision" ID_USUARIO ":" separador
-                       bloque_sentencias
-                       "fin_mision" { separador }
+programa            ::= { separador } "mision" ID separador
+                        bloque_sentencias
+                        "fin_mision" { separador } ;
 
-bloque_sentencias  ::= { sentencia separador }
+bloque_sentencias   ::= { sentencia separador } ;
 
-separador          ::= ( FIN_SENTENCIA | ";" ) { FIN_SENTENCIA | ";" }
+separador           ::= ( ";" | "\n" ) { ";" | "\n" } ;
 
-(* --- 2. SENTENCIAS Y DECLARACIONES --- *)
-sentencia          ::= declaracion
-                     | asignacion
-                     | invocacion_accion
-                     | condicional
-                     | bucle_mientras
-                     | bucle_repetir
-                     | sentencia_abortar
+(* --- 2. SENTENCIAS Y ASIGNACIONES --- *)
+sentencia           ::= asignacion
+                      | condicional
+                      | bucle_mientras
+                      | llamada_primitiva ;
 
-declaracion        ::= "var" ID_USUARIO "=" expresion
-                     | "const" ID_USUARIO "=" expresion
-                     | "waypoint" ID_USUARIO "=" vector_3d
-
-asignacion         ::= ID_USUARIO "=" expresion
-
-sentencia_abortar  ::= "abortar" "(" LIT_CADENA ")"
+asignacion          ::= ID "=" expresion ;
 
 (* --- 3. ESTRUCTURAS DE CONTROL DE FLUJO --- *)
-condicional        ::= "si" expresion "entonces" separador
-                           bloque_sentencias
-                       { "sino_si" expresion "entonces" separador
-                           bloque_sentencias }
-                       [ "sino" separador
-                           bloque_sentencias ]
-                       "fin_si"
+condicional         ::= "si" expresion "entonces" separador
+                            bloque_sentencias
+                        { "sino_si" expresion "entonces" separador
+                            bloque_sentencias }
+                        [ "sino" separador
+                            bloque_sentencias ]
+                        "fin_si" ;
 
-bucle_mientras     ::= "mientras" expresion "hacer" separador
-                           bloque_sentencias
-                       "fin_mientras"
+bucle_mientras      ::= "mientras" expresion "hacer" separador
+                            bloque_sentencias
+                        "fin_mientras" ;
 
-bucle_repetir      ::= "repetir" separador
-                           bloque_sentencias
-                       "hasta" expresion
+(* --- 4. INVOCACION DE PRIMITIVAS DEL DOMINIO CIBERFISICO --- *)
+llamada_primitiva   ::= nombre_primitiva "(" [ lista_argumentos ] ")" ;
 
-(* --- 4. INVOCACIÓN DE PRIMITIVAS --- *)
-invocacion_accion  ::= ( PRIM_VUELO | PRIM_MISION ) "(" [ lista_argumentos ] ")"
+lista_argumentos    ::= expresion { "," expresion } ;
 
-invocacion_sensor  ::= ( PRIM_SENSOR | PRIM_MISION ) "(" [ lista_argumentos ] ")"
+nombre_primitiva    ::= "armar_motores"
+                      | "desarmar_motores"
+                      | "despegar"
+                      | "mover_a"
+                      | "activar_retorno_base"
+                      | "aterrizar_seguro"
+                      | "leer_altitud"
+                      | "obtener_x"
+                      | "obtener_y"
+                      | "lecturas_validas"
+                      | "leer_bateria"
+                      | "distancia_obstaculo"
+                      | "suspender_avance"
+                      | "evadir_obstaculo"
+                      | "liberar_carga"
+                      | "registrar_evento" ;
 
-lista_argumentos   ::= expresion { "," expresion }
+(* --- 5. EXPRESIONES Y JERARQUIA DE PRECEDENCIA --- *)
+expresion           ::= expr_disyuncion ;
 
-(* --- 5. EXPRESIONES Y JERARQUÍA DE PRECEDENCIA --- *)
-expresion          ::= expr_disyuncion
+expr_disyuncion     ::= expr_conjuncion { "||" expr_conjuncion } ;
 
-expr_disyuncion    ::= expr_conjuncion { "o" expr_conjuncion }
+expr_conjuncion     ::= expr_negacion { "&&" expr_negacion } ;
 
-expr_conjuncion    ::= expr_negacion { "y" expr_negacion }
+expr_negacion       ::= "!" expr_negacion
+                      | expr_relacional ;
 
-expr_negacion      ::= [ "no" ] expr_relacional
+expr_relacional     ::= expr_aditiva [ op_relacional expr_aditiva ] ;
 
-expr_relacional    ::= expr_aditiva [ op_relacional expr_aditiva ]
+op_relacional       ::= "==" | "!=" | "<" | "<=" | ">" | ">=" ;
 
-op_relacional      ::= "==" | "!=" | "<" | "<=" | ">" | ">="
+expr_aditiva        ::= expr_multiplicativa { ( "+" | "-" ) expr_multiplicativa } ;
 
-expr_aditiva       ::= expr_multiplicativa { ( "+" | "-" ) expr_multiplicativa }
+expr_multiplicativa ::= expr_unaria { ( "*" | "/" ) expr_unaria } ;
 
-expr_multiplicativa::= expr_unaria { ( "*" | "/" ) expr_unaria }
+expr_unaria         ::= [ "-" ] factor ;
 
-expr_unaria        ::= [ "-" ] factor
-
-factor             ::= LIT_ENTERO
-                     | LIT_DECIMAL
-                     | LIT_UNIDAD
-                     | LIT_CADENA
-                     | LIT_BOOLEANO
-                     | ID_USUARIO
-                     | vector_3d
-                     | invocacion_sensor
-                     | "(" expresion ")"
-
-vector_3d          ::= "[" expresion "," expresion "," expresion "]"
+factor              ::= LIT_ENTERO
+                      | LIT_REAL
+                      | LIT_CADENA
+                      | LIT_BOOL
+                      | ID
+                      | llamada_primitiva
+                      | "(" expresion ")" ;

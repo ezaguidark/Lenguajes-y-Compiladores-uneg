@@ -131,3 +131,8 @@ $p = Start-Process -FilePath "python" -ArgumentList "python/sieve.py 10000000 10
 | **Python** | Multiparadigma (OO, Imperativo, Funcional) | Interpretado (CPython / VM) | `<Completar>` | `<Completar>` |
 | **Rust** | Multiparadigma (Funcional, Imperativo) | Compilación Nativa (`rustc -O` / LLVM) | `<Completar>` | `<Completar>` |
 | **Mojo** | Multiparadigma (Sistemas, Imperativo, Estructurado) | Compilación Nativa / MLIR + LLVM (CPU / GPU) | `<Completar>` | `<Completar>` |
+
+
+## Video Defensa:
+
+- https://drive.google.com/file/d/1F9S8LgOOJEw5u8KOz0fHx1W2ndIY3-dx/view?usp=sharing
